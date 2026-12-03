@@ -66,6 +66,7 @@ export async function feexpayStatus(reference: string) {
     headers: { Authorization: `Bearer ${key}` },
   });
   const body = await res.json().catch(() => ({}));
+  console.log('feexpay status', reference, res.status, JSON.stringify({ status: body?.status, amount: body?.amount, message: body?.message, reason: body?.reason }));
   if (!res.ok) throw new Error(body?.message ?? `FeexPay status error ${res.status}`);
   return body as { reference: string; amount: number; status: string; callback_info?: string | null; reason?: string };
 }

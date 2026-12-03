@@ -57,11 +57,11 @@ Deno.serve(async (req) => {
       case 'checkout.session.async_payment_succeeded': {
         if (s.payment_status !== 'paid' || !txId) break;
         const amount = fromMinor(Number(s.amount_total), String(s.currency));
-        const { error } = await db.rpc('confirm_payment', {
+        const { error } = { const { error: confirmErr } = await db.rpc('confirm_payment', {
           p_transaction_id: txId,
           p_provider_ref: s.payment_intent ?? s.id,
           p_amount: amount,
-        });
+        }); if (confirmErr) throw new Error(`confirm_payment: ${confirmErr.message}`); }
         if (error) throw error;
         break;
       }

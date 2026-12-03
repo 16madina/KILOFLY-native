@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
       const expected = toXof(Number(tx.amount), String(tx.currency));
       if (s.status === 'SUCCESSFUL') {
         if (expected !== null && Math.round(Number(s.amount)) !== expected) return json({ status: 'mismatch' }, 409);
-        await db.rpc('confirm_payment', { p_transaction_id: tx.id, p_provider_ref: ref, p_amount: null });
+        { const { error: confirmErr } = await db.rpc('confirm_payment', { p_transaction_id: tx.id, p_provider_ref: ref, p_amount: null }); if (confirmErr) throw new Error(`confirm_payment: ${confirmErr.message}`); }
         return json({ status: 'paid' });
       }
       if (s.status === 'FAILED') {
@@ -49,11 +49,11 @@ Deno.serve(async (req) => {
     });
     const s = await res.json();
     if (res.ok && s.payment_status === 'paid' && s.metadata?.transaction_id === tx.id) {
-      await db.rpc('confirm_payment', {
+      { const { error: confirmErr } = await db.rpc('confirm_payment', {
         p_transaction_id: tx.id,
         p_provider_ref: s.payment_intent ?? s.id,
         p_amount: fromMinor(Number(s.amount_total), String(s.currency)),
-      });
+      }); if (confirmErr) throw new Error(`confirm_payment: ${confirmErr.message}`); }
       return json({ status: 'paid' });
     }
     if (res.ok && s.status === 'expired') return json({ status: 'failed' });

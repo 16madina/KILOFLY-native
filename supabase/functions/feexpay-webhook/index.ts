@@ -49,22 +49,30 @@ Deno.serve(async (req) => {
 
   const db = admin();
   try {
-    const { data: tx } = await db
-      .from('transactions')
-      .select('id, status, amount, currency, provider, stripe_payment_intent_id')
-      .eq('stripe_payment_intent_id', payload.reference)
-      .eq('provider', 'feexpay')
-      .maybeSingle();
+    const cols = 'id, status, amount, currency, provider, stripe_payment_intent_id';
+    let { data: tx } = await db.from('transactions').select(cols)
+      .eq('stripe_payment_intent_id', payload.reference).eq('provider', 'feexpay').maybeSingle();
+    // Some networks (Wave, card…) return a temporary id at creation and the real reference later:
+    // fall back on callback_info, which is our transaction id.
+    if (!tx && payload.callback_info && /^[0-9a-f-]{36}$/i.test(payload.callback_info)) {
+      ({ data: tx } = await db.from('transactions').select(cols)
+        .eq('id', payload.callback_info).eq('provider', 'feexpay').maybeSingle());
+      if (tx && tx.status === 'pending') {
+        await db.from('transactions').update({ stripe_payment_intent_id: payload.reference }).eq('id', tx.id);
+      }
+    }
+    console.log('feexpay-webhook', { reference: payload.reference, callback_info: payload.callback_info ?? null, found: !!tx, status: tx?.status ?? null });
     if (!tx || tx.status !== 'pending') return new Response('ok'); // unknown or already processed (idempotent)
 
     const s = await feexpayStatus(payload.reference);
+    console.log('feexpay-webhook status', s.status, s.amount);
     if (s.status === 'SUCCESSFUL') {
       const xof = toXof(Number(tx.amount), String(tx.currency));
       if (xof !== null && Math.round(Number(s.amount)) !== xof) {
         console.error('feexpay amount mismatch', tx.id, s.amount, xof);
         return new Response('ok');
       }
-      await db.rpc('confirm_payment', { p_transaction_id: tx.id, p_provider_ref: payload.reference, p_amount: null });
+      { const { error: confirmErr } = await db.rpc('confirm_payment', { p_transaction_id: tx.id, p_provider_ref: payload.reference, p_amount: null }); if (confirmErr) throw new Error(`confirm_payment: ${confirmErr.message}`); }
     } else if (s.status === 'FAILED') {
       await db.rpc('fail_payment', { p_transaction_id: tx.id, p_reason: s.reason || 'failed' });
     }
