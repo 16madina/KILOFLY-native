@@ -70,3 +70,9 @@ Talk to the owner in **French**. Keep explanations non-technical.
 - Apple: App ID com.kilofly.app has Sign In with Apple; web Services ID com.kilofly.app.web; key M76YC84RVX (team 6XW2XM3NDF). Supabase Apple Client IDs must list com.kilofly.app.web FIRST.
 - The Apple web secret is a JWT that EXPIRES 2027-05-25: regenerate from AuthKey_M76YC84RVX.p8 (owner keeps it) and paste into Supabase → Auth → Providers → Apple.
 - iPhone uses native Apple sign-in (expo-apple-authentication) → needs a new store build.
+
+## End-to-end money test (2026-12-03) — PASSED
+- FeexPay pay-in (Wave CI, 315 FCFA) → confirm → delivery code → wallet credit 285 → automatic payout to Wave CI via the Kotiz relay (ref OAbivqsD69Tk).
+- Bugs found and fixed during the test: notification type check blocked confirm_payment; get_tracking "ambiguous id"; duplicate realtime channel crash; notifications without reservation_id; router.back with no history.
+- Test data: listing 00000000-0000-4000-a000-0000000071e5 (cancelled), reservation 7c1245b1-2723-4d56-bb0b-74e8e90e44e7. madina's preferred_currency was set to XOF for the test.
+- Supabase secret names must be exact (a "FEEXPAY_RELAY_SECRET :" typo made payouts go direct and get refused by FeexPay's IP list).
