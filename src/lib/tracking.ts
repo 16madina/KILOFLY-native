@@ -73,7 +73,7 @@ export function useTracking(reservationId?: string) {
     if (!reservationId) return;
     // Live updates when the other party moves the parcel forward.
     const ch = supabase
-      .channel(`tracking-${reservationId}`)
+      .channel(`tracking-${reservationId}-${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tracking_events', filter: `reservation_id=eq.${reservationId}` }, () => reload())
       .subscribe();
     return () => {

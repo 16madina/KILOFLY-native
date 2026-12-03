@@ -120,7 +120,7 @@ export function useChat(conversationId?: string) {
         markRead();
       });
     const ch = supabase
-      .channel(`chat-${conversationId}`)
+      .channel(`chat-${conversationId}-${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${conversationId}` }, (p) => {
         const m = p.new as Message;
         setMessages((prev) => {
