@@ -87,6 +87,12 @@ export async function requestWithdrawal(input: { amount: number; method: string;
   return { status: (data?.status as string | undefined) ?? 'manual' };
 }
 
+/** Admin: send a pending mobile-money withdrawal again through FeexPay. */
+export async function sendPayout(id: string) {
+  const { data } = await supabase.functions.invoke('payouts', { body: { withdrawal_id: id } });
+  return (data?.status as string | undefined) ?? 'manual';
+}
+
 export async function checkPayout(id: string) {
   const { data } = await supabase.functions.invoke('payouts', { body: { withdrawal_id: id, action: 'check' } });
   return (data?.status as string | undefined) ?? 'none';

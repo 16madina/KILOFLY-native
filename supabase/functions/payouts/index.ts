@@ -89,6 +89,7 @@ Deno.serve(async (req) => {
       return json({ status: 'manual' });
     }
 
+    console.log('payout send', { base: new URL(payoutBase()).host, relay: !!(RELAY && RELAY_SECRET), path: r.path });
     const res = await fetch(`${payoutBase()}/api/payouts/public/${r.path}`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...relayHeaders() },
@@ -96,7 +97,7 @@ Deno.serve(async (req) => {
     });
     const out = await res.json().catch(() => ({}));
     if (!res.ok || !out?.reference) {
-      await db.rpc('payout_release', { p_id: id, p_reason: `FeexPay: ${out?.message ?? res.status}` });
+      await db.rpc('payout_release', { p_id: id, p_reason: `FeexPay: ${out?.message ?? res.status} [${RELAY && RELAY_SECRET ? 'via relais' : 'direct'}]` });
       return json({ status: 'manual', reason: out?.message ?? null });
     }
     await db.rpc('payout_set_reference', { p_id: id, p_reference: String(out.reference), p_amount_xof: amount, p_network: r.path });

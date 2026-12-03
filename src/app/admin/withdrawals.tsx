@@ -8,7 +8,7 @@ import { shortDate } from '@/lib/admin';
 import { useAuth } from '@/lib/auth';
 import { money } from '@/lib/listings';
 import { supabase } from '@/lib/supabase';
-import { checkPayout } from '@/lib/wallet';
+import { checkPayout, sendPayout } from '@/lib/wallet';
 import { methodLabel } from '@/lib/wallet';
 import { colors } from '@/theme';
 
@@ -121,6 +121,18 @@ export default function AdminWithdrawals() {
           )}
           {w.status === 'pending' && (
             <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
+              {['wave', 'orange_money', 'mtn_momo', 'moov_money'].includes(w.payout_method ?? '') && (
+                <SmallAction
+                  label="Envoyer via FeexPay"
+                  icon="send"
+                  onPress={async () => {
+                    if (!(await confirm('Envoyer via FeexPay ?', `${w.amount} ${w.currency} vers ${w.phone_number ?? ''}`))) return;
+                    const st = await sendPayout(w.id);
+                    notify(st === 'completed' ? 'Envoyé ✅' : st === 'processing' ? 'Envoi en cours chez l’opérateur.' : st === 'failed' ? 'Refusé par l’opérateur : le montant est revenu sur le portefeuille.' : 'Pas envoyé : voir la note du retrait.');
+                    load();
+                  }}
+                />
+              )}
               <SmallAction label="Refuser" icon="close" tone="danger" onPress={() => process(w, false)} />
               <SmallAction label="Marquer payé" icon="checkmark" onPress={() => process(w, true)} />
             </View>
