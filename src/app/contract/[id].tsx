@@ -35,7 +35,8 @@ export default function ContractScreen() {
       router.replace({ pathname: '/reservation/[id]', params: { id: id! } });
     } else if (next === 'pay') router.replace({ pathname: '/payment', params: { reservation: id! } });
     else if (next === 'track') router.replace({ pathname: '/tracking-update/[id]', params: { id: id! } });
-    else router.back();
+    else if (router.canGoBack()) router.back();
+    else router.replace({ pathname: '/reservation/[id]', params: { id: id! } });
   };
 
   useEffect(() => {
