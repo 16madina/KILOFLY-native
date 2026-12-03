@@ -126,7 +126,6 @@ export default function AdminWithdrawals() {
                   label="Envoyer via FeexPay"
                   icon="send"
                   onPress={async () => {
-                    if (!(await confirm('Envoyer via FeexPay ?', `${w.amount} ${w.currency} vers ${w.phone_number ?? ''}`))) return;
                     const st = await sendPayout(w.id);
                     notify(st === 'completed' ? 'Envoyé ✅' : st === 'processing' ? 'Envoi en cours chez l’opérateur.' : st === 'failed' ? 'Refusé par l’opérateur : le montant est revenu sur le portefeuille.' : 'Pas envoyé : voir la note du retrait.');
                     load();
