@@ -18,11 +18,20 @@ export type WalletTx = {
   note: string | null;
 };
 
-export const PAYOUT_METHODS: { key: string; label: string; kind: 'phone'; logo: number; bg: string; hint: string }[] = [
-  { key: 'wave', label: 'Wave', kind: 'phone', logo: require('@/assets/images/payout/wave.png'), bg: '#1DC8FF', hint: 'Côte d’Ivoire, Sénégal, Burkina' },
-  { key: 'orange_money', label: 'Orange Money', kind: 'phone', logo: require('@/assets/images/payout/orange.png'), bg: '#FF7900', hint: 'Côte d’Ivoire, Sénégal, Burkina' },
-  { key: 'mtn_momo', label: 'MTN Mobile Money', kind: 'phone', logo: require('@/assets/images/payout/mtn.png'), bg: '#FFCB05', hint: 'Côte d’Ivoire, Bénin, Congo' },
-  { key: 'moov_money', label: 'Moov Money', kind: 'phone', logo: require('@/assets/images/payout/moov.png'), bg: '#0066B3', hint: 'Côte d’Ivoire, Bénin, Togo, Burkina' },
+export type PayoutCountry = { code: string; name: string; flag: string; dial: string };
+const CI: PayoutCountry = { code: 'CI', name: 'Côte d’Ivoire', flag: '🇨🇮', dial: '225' };
+const SN: PayoutCountry = { code: 'SN', name: 'Sénégal', flag: '🇸🇳', dial: '221' };
+const BF: PayoutCountry = { code: 'BF', name: 'Burkina Faso', flag: '🇧🇫', dial: '226' };
+const BJ: PayoutCountry = { code: 'BJ', name: 'Bénin', flag: '🇧🇯', dial: '229' };
+const TG: PayoutCountry = { code: 'TG', name: 'Togo', flag: '🇹🇬', dial: '228' };
+const CG: PayoutCountry = { code: 'CG', name: 'Congo', flag: '🇨🇬', dial: '242' };
+
+/** Mobile-money operators we can pay out to automatically (FeexPay), with their countries. */
+export const PAYOUT_METHODS: { key: string; label: string; kind: 'phone'; logo: number; bg: string; hint: string; countries: PayoutCountry[] }[] = [
+  { key: 'wave', label: 'Wave', kind: 'phone', logo: require('@/assets/images/payout/wave.png'), bg: '#1DC8FF', hint: 'Côte d’Ivoire, Sénégal, Burkina', countries: [CI, SN, BF] },
+  { key: 'orange_money', label: 'Orange Money', kind: 'phone', logo: require('@/assets/images/payout/orange.png'), bg: '#FF7900', hint: 'Côte d’Ivoire, Sénégal, Burkina', countries: [CI, SN, BF] },
+  { key: 'mtn_momo', label: 'MTN Mobile Money', kind: 'phone', logo: require('@/assets/images/payout/mtn.png'), bg: '#FFCB05', hint: 'Côte d’Ivoire, Bénin, Congo', countries: [CI, BJ, CG] },
+  { key: 'moov_money', label: 'Moov Money', kind: 'phone', logo: require('@/assets/images/payout/moov.png'), bg: '#0066B3', hint: 'Côte d’Ivoire, Bénin, Togo, Burkina', countries: [CI, BJ, TG, BF] },
 ];
 const OLD_LABELS: Record<string, string> = { bank_transfer: 'Virement bancaire', interac: 'Interac', free_money: 'Free Money' };
 export const methodLabel = (k?: string | null) => PAYOUT_METHODS.find((m) => m.key === k)?.label ?? (k ? OLD_LABELS[k] ?? k : '');
