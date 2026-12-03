@@ -51,7 +51,8 @@ export default function TrackingUpdate() {
     });
     setBusy(false);
     if (res.error) return setError(res.error);
-    router.back();
+    if (router.canGoBack()) router.back();
+    else router.replace({ pathname: '/reservation/[id]', params: { id: id! } });
   }
 
   return (
