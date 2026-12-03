@@ -18,15 +18,14 @@ export type WalletTx = {
   note: string | null;
 };
 
-export const PAYOUT_METHODS: { key: string; label: string; kind: 'phone' | 'iban' | 'email'; tint: string; hint: string }[] = [
-  { key: 'wave', label: 'Wave', kind: 'phone', tint: '#1DC8FF', hint: 'Sénégal, Côte d’Ivoire, Mali, Burkina' },
-  { key: 'orange_money', label: 'Orange Money', kind: 'phone', tint: '#FF7900', hint: 'Afrique de l’Ouest' },
-  { key: 'mtn_momo', label: 'MTN MoMo', kind: 'phone', tint: '#FFCB05', hint: 'Côte d’Ivoire, Bénin, Cameroun…' },
-  { key: 'moov_money', label: 'Moov Money', kind: 'phone', tint: '#0066B3', hint: 'Côte d’Ivoire, Bénin, Togo…' },
-  { key: 'bank_transfer', label: 'Virement bancaire', kind: 'iban', tint: '#E4BC83', hint: 'IBAN (Europe) ou RIB' },
-  { key: 'interac', label: 'Interac', kind: 'email', tint: '#FDB913', hint: 'Canada — virement par courriel' },
+export const PAYOUT_METHODS: { key: string; label: string; kind: 'phone'; logo: number; bg: string; hint: string }[] = [
+  { key: 'wave', label: 'Wave', kind: 'phone', logo: require('@/assets/images/payout/wave.png'), bg: '#1DC8FF', hint: 'Côte d’Ivoire, Sénégal, Burkina' },
+  { key: 'orange_money', label: 'Orange Money', kind: 'phone', logo: require('@/assets/images/payout/orange.png'), bg: '#FF7900', hint: 'Côte d’Ivoire, Sénégal, Burkina' },
+  { key: 'mtn_momo', label: 'MTN Mobile Money', kind: 'phone', logo: require('@/assets/images/payout/mtn.png'), bg: '#FFCB05', hint: 'Côte d’Ivoire, Bénin, Congo' },
+  { key: 'moov_money', label: 'Moov Money', kind: 'phone', logo: require('@/assets/images/payout/moov.png'), bg: '#0066B3', hint: 'Côte d’Ivoire, Bénin, Togo, Burkina' },
 ];
-export const methodLabel = (k?: string | null) => PAYOUT_METHODS.find((m) => m.key === k)?.label ?? k ?? '';
+const OLD_LABELS: Record<string, string> = { bank_transfer: 'Virement bancaire', interac: 'Interac', free_money: 'Free Money' };
+export const methodLabel = (k?: string | null) => PAYOUT_METHODS.find((m) => m.key === k)?.label ?? (k ? OLD_LABELS[k] ?? k : '');
 
 const ERR: [string, string][] = [
   ['insufficient balance', 'Solde insuffisant.'],

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -216,26 +217,35 @@ function WithdrawSheet({
   onDone: (status?: string) => void;
 }) {
   const insets = useSafeAreaInsets();
-  const isCanada = findCountry(country)?.code === 'CA';
-  const [method, setMethod] = useState(isCanada ? 'interac' : currency === 'XOF' ? 'wave' : 'bank_transfer');
+  const [method, setMethod] = useState('wave');
   const [amount, setAmount] = useState(String(balance));
   const [phone, setPhone] = useState(defaultPhone);
-  const [iban, setIban] = useState('');
-  const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
+  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const kind = PAYOUT_METHODS.find((m) => m.key === method)?.kind ?? 'phone';
+  const m = PAYOUT_METHODS.find((x) => x.key === method)!;
+  const n = Number(amount.replace(',', '.'));
+  const digits = phone.replace(/\D/g, '');
+  const pretty = '+' + digits.replace(/^(\d{3})(\d{2})(\d{2})(\d{2})(\d{2})(\d*)$/, '$1 $2 $3 $4 $5 $6').trim();
 
-  const submit = async () => {
-    const n = Number(amount.replace(',', '.'));
+  // Step 1: check, then show the confirmation (number + amount) before anything is sent.
+  const review = () => {
+    setError(null);
     if (!n || n < min) return setError(`Minimum ${money(min, currency)}.`);
     if (n > balance) return setError('Montant supérieur à votre solde.');
+    if (digits.length < 11) return setError('Entrez votre numéro complet avec l’indicatif du pays (ex. 225…).');
+    setConfirming(true);
+  };
+
+  const submit = async () => {
     setBusy(true);
     setError(null);
-    const r = await requestWithdrawal({ amount: n, method, phone, iban, email, accountName: name });
+    const r = await requestWithdrawal({ amount: n, method, phone: '+' + digits });
     setBusy(false);
-    if (r.error) return setError(r.error);
+    if (r.error) {
+      setConfirming(false);
+      return setError(r.error);
+    }
     onDone(r.status);
   };
 
@@ -264,57 +274,63 @@ function WithdrawSheet({
             Recevoir par
           </T>
           <View style={{ gap: 8 }}>
-            {PAYOUT_METHODS.map((m) => (
-              <Pressable key={m.key} onPress={() => setMethod(m.key)} style={[styles.method, method === m.key && { borderColor: colors.gold, backgroundColor: colors.goldSoft }]}>
-                <View style={[styles.dot, { backgroundColor: m.tint }]} />
+            {PAYOUT_METHODS.map((x) => (
+              <Pressable key={x.key} onPress={() => (setMethod(x.key), setConfirming(false))} style={[styles.method, method === x.key && { borderColor: colors.gold, backgroundColor: colors.goldSoft }]}>
+                <View style={[styles.logo, { backgroundColor: x.bg }]}>
+                  <Image source={x.logo} style={{ width: '100%', height: '100%' }} contentFit="contain" />
+                </View>
                 <View style={{ flex: 1 }}>
-                  <T v="bodyStrong">{m.label}</T>
+                  <T v="bodyStrong">{x.label}</T>
                   <T v="caption" color={colors.textMuted}>
-                    {m.hint}
+                    {x.hint}
                   </T>
                 </View>
-                {method === m.key && <Ionicons name="checkmark-circle" size={20} color={colors.gold} />}
+                {method === x.key && <Ionicons name="checkmark-circle" size={20} color={colors.gold} />}
               </Pressable>
             ))}
           </View>
 
-          {kind === 'phone' && (
-            <>
-              <T v="caption" color={colors.textMuted}>
-                Numéro {methodLabel(method)} (avec l’indicatif)
-              </T>
-              <TextInput value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+221 77 123 45 67" placeholderTextColor={colors.textFaint} style={styles.input} />
-            </>
-          )}
-          {kind === 'iban' && (
-            <>
-              <T v="caption" color={colors.textMuted}>
-                Titulaire du compte
-              </T>
-              <TextInput value={name} onChangeText={setName} placeholder="Nom et prénom" placeholderTextColor={colors.textFaint} style={styles.input} />
-              <T v="caption" color={colors.textMuted}>
-                IBAN / RIB
-              </T>
-              <TextInput value={iban} onChangeText={setIban} autoCapitalize="characters" placeholder="FR76 …" placeholderTextColor={colors.textFaint} style={styles.input} />
-            </>
-          )}
-          {kind === 'email' && (
-            <>
-              <T v="caption" color={colors.textMuted}>
-                Courriel Interac
-              </T>
-              <TextInput value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" placeholder="vous@exemple.com" placeholderTextColor={colors.textFaint} style={styles.input} />
-            </>
-          )}
+          <T v="caption" color={colors.textMuted}>
+            Numéro {methodLabel(method)} (avec l’indicatif du pays)
+          </T>
+          <TextInput value={phone} onChangeText={(v) => (setPhone(v), setConfirming(false))} keyboardType="phone-pad" placeholder="+225 07 00 00 00 00" placeholderTextColor={colors.textFaint} style={styles.input} />
 
           {error && (
             <T v="small" color={colors.danger}>
               {error}
             </T>
           )}
-          {busy ? <ActivityIndicator color={colors.gold} style={{ height: 56 }} /> : <Button title="Demander le retrait" icon="arrow-forward" onPress={submit} />}
+          {confirming ? (
+            <View style={styles.confirm}>
+              <T v="bodyStrong" style={{ textAlign: 'center' }}>
+                Confirmez l’envoi
+              </T>
+              <T v="title" style={{ textAlign: 'center', fontSize: 26 }}>
+                {money(n, currency)}
+              </T>
+              <T v="small" color={colors.textMuted} style={{ textAlign: 'center' }}>
+                vers {m.label}
+              </T>
+              <T v="h2" style={{ textAlign: 'center', letterSpacing: 1 }}>
+                {pretty}
+              </T>
+              <T v="caption" color={colors.warning} style={{ textAlign: 'center' }}>
+                Vérifiez bien le numéro : un envoi vers un mauvais numéro ne peut pas être annulé.
+              </T>
+              {busy ? (
+                <ActivityIndicator color={colors.gold} style={{ height: 56 }} />
+              ) : (
+                <>
+                  <Button title="Oui, envoyer" icon="checkmark" onPress={submit} />
+                  <Button title="Modifier" variant="dark" small onPress={() => setConfirming(false)} />
+                </>
+              )}
+            </View>
+          ) : (
+            <Button title="Continuer" icon="arrow-forward" onPress={review} />
+          )}
           <T v="caption" color={colors.textFaint} style={{ textAlign: 'center' }}>
-            Le montant est réservé tout de suite. L’équipe KiloFly envoie le virement, en général sous 48 h ouvrées.
+            L’argent arrive sur votre compte mobile money en quelques minutes.
           </T>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -349,5 +365,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   method: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.border },
+  logo: { width: 44, height: 44, borderRadius: 10, overflow: 'hidden', padding: 4 },
+  confirm: { gap: 8, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: colors.borderGold, backgroundColor: colors.goldSoft },
   dot: { width: 12, height: 12, borderRadius: 6 },
 });
