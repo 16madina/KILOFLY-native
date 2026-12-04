@@ -8,7 +8,7 @@ import { router } from 'expo-router';
 import { Platform } from 'react-native';
 
 import { unregisterPush } from '@/lib/push';
-import { authErrorMessage, supabase, type Profile } from '@/lib/supabase';
+import { authErrorMessage, recoveryClient, supabase, type Profile } from '@/lib/supabase';
 
 type SignUpInput = { email: string; password: string; fullName: string; userType: string };
 type Result = { error?: string; needsConfirmation?: boolean };
@@ -159,7 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           Platform.OS === 'web' && typeof window !== 'undefined'
             ? `${window.location.origin}/reset-password`
             : Linking.createURL('reset-password');
-        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
+        const { error } = await recoveryClient.auth.resetPasswordForEmail(email.trim(), { redirectTo });
         return error ? { error: authErrorMessage(error.message) } : {};
       },
       async signOut() {

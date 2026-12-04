@@ -56,3 +56,8 @@ export function authErrorMessage(message: string): string {
   if (m.includes('network') || m.includes('fetch')) return 'Pas de connexion internet.';
   return message;
 }
+
+/** Sends the "mot de passe oublié" e-mail without PKCE, so its link works in any browser or device. */
+export const recoveryClient = createClient(url, key, {
+  auth: { flowType: 'implicit', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'kilofly-recovery' },
+});
