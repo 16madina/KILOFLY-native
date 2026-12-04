@@ -32,8 +32,16 @@ export default function ResetPassword() {
 
   useEffect(() => {
     (async () => {
+      const link = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.href : url;
+      const p = link ? paramsOf(link) : {};
+      if (p.token_hash) {
+        // Works even when the e-mail is opened in another browser or on another device.
+        await supabase.auth.signOut({ scope: 'local' });
+        const { error: e } = await supabase.auth.verifyOtp({ token_hash: p.token_hash, type: 'recovery' });
+        if (e) return setReady('invalid');
+        return setReady('ok');
+      }
       if (Platform.OS !== 'web' && url) {
-        const p = paramsOf(url);
         if (p.access_token && p.refresh_token) await supabase.auth.setSession({ access_token: p.access_token, refresh_token: p.refresh_token });
         else if (p.code) await supabase.auth.exchangeCodeForSession(p.code);
       }
@@ -54,7 +62,7 @@ export default function ResetPassword() {
     setBusy(true);
     const { error: e } = await supabase.auth.updateUser({ password: pw1 });
     setBusy(false);
-    if (e) return setError(e.message.includes('different') ? 'Choisissez un mot de passe différent de l’ancien.' : e.message);
+    if (e) return setError(e.message.includes('different') ? 'Choisissez un mot de passe différent de l’ancien.' : /session/i.test(e.message) ? 'Ce lien n’est plus valable. Demandez un nouveau lien depuis « Mot de passe oublié ».' : e.message);
     setDone(true);
   };
 
