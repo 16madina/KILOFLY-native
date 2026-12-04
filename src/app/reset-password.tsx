@@ -19,6 +19,8 @@ function paramsOf(url: string) {
   return out;
 }
 
+const verifying = new Map<string, Promise<boolean>>();
+
 export default function ResetPassword() {
   const insets = useSafeAreaInsets();
   const url = Linking.useURL();
@@ -36,10 +38,17 @@ export default function ResetPassword() {
       const p = link ? paramsOf(link) : {};
       if (p.token_hash) {
         // Works even when the e-mail is opened in another browser or on another device.
-        await supabase.auth.signOut({ scope: 'local' });
-        const { error: e } = await supabase.auth.verifyOtp({ token_hash: p.token_hash, type: 'recovery' });
-        if (e) return setReady('invalid');
-        return setReady('ok');
+        // The link can be used only once, so verify it a single time even if this effect re-runs.
+        if (!verifying.has(p.token_hash)) {
+          verifying.set(p.token_hash, (async () => {
+            await supabase.auth.signOut({ scope: 'local' });
+            const { error: e } = await supabase.auth.verifyOtp({ token_hash: p.token_hash, type: 'recovery' });
+            return !e;
+          })());
+        }
+        const ok = await verifying.get(p.token_hash)!;
+        const { data } = await supabase.auth.getSession();
+        return setReady(ok || data.session ? 'ok' : 'invalid');
       }
       if (Platform.OS !== 'web' && url) {
         if (p.access_token && p.refresh_token) await supabase.auth.setSession({ access_token: p.access_token, refresh_token: p.refresh_token });
