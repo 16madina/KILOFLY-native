@@ -7,6 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { confirm, notify } from '@/components/admin-ui';
 import { BackButton, BrandHeader, Button, Card, Chip, T, type IconName } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { isDeeCareConfigured } from '@/dee-care';
+import { supportNav } from '@/lib/dee-care';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts } from '@/theme';
 
@@ -167,7 +169,11 @@ export default function Settings() {
           <LinkRow icon="airplane-outline" label="Règles des aéroports" onPress={() => router.push('/info/airports')} />
           <LinkRow icon="document-text-outline" label="Conditions d'utilisation" onPress={() => router.push('/info/terms')} />
           <LinkRow icon="lock-closed-outline" label="Politique de confidentialité" onPress={() => router.push('/info/privacy')} />
-          <LinkRow icon="mail-outline" label="Contacter le support" sub={SUPPORT_EMAIL} onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
+          {isDeeCareConfigured() ? (
+            <LinkRow icon="headset-outline" label="Contacter le support" sub="Appeler, écrire, suivre vos réclamations" onPress={supportNav.openHome} />
+          ) : (
+            <LinkRow icon="mail-outline" label="Contacter le support" sub={SUPPORT_EMAIL} onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
+          )}
         </Card>
 
         <Section title="Compte" />

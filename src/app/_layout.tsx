@@ -18,6 +18,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import '@/global.css';
 import { AnimatedSplash } from '@/components/animated-splash';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import '@/lib/dee-care';
 import { usePushNotifications } from '@/lib/push';
 import { colors } from '@/theme';
 
@@ -53,6 +54,7 @@ export default function RootLayout() {
           <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
           <Stack.Screen name="onboarding" />
           <Stack.Screen name="auth" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="support/call" options={{ presentation: 'fullScreenModal', gestureEnabled: false, animation: 'fade' }} />
           <Stack.Screen name="listing/[id]" />
           <Stack.Screen name="payment" />
           <Stack.Screen name="payment-result" options={{ animation: 'fade' }} />
