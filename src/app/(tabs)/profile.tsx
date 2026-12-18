@@ -2,16 +2,21 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { art, Avatar, BrandHeader, Button, Card, Divider, SectionHeader, Stars, T, tap, VerifiedBadge, type IconName } from '@/components/ui';
 import { EmailVerifyCard } from '@/components/email-verify-card';
+import { isDeeCareConfigured } from '@/dee-care';
+import { SUPPORT_EMAIL } from '@/app/settings';
+import { supportNav } from '@/lib/dee-care';
 import { initialsOf, useAuth } from '@/lib/auth';
 import { memberSince, useMyStats } from '@/lib/use-my-stats';
 import { colors, fonts, radius } from '@/theme';
 
-const menu: { icon: IconName; title: string; sub: string; href?: Href }[] = [
+type MenuItem = { icon: IconName; title: string; sub: string; href?: Href; onPress?: () => void };
+
+const menu: MenuItem[] = [
   { icon: 'cube-outline', title: 'Mes annonces', sub: 'Gérez vos voyages et vos demandes de colis', href: '/(tabs)/post' },
   { icon: 'swap-horizontal', title: 'Mes transactions', sub: 'Suivez vos envois, réceptions et paiements', href: '/(tabs)/tracking' },
   { icon: 'wallet-outline', title: 'Paiements', sub: 'Portefeuille, retraits, soldes et factures', href: '/wallet' },
@@ -19,6 +24,13 @@ const menu: { icon: IconName; title: string; sub: string; href?: Href }[] = [
   { icon: 'shield-checkmark-outline', title: 'Vérification', sub: 'Identité, téléphone et score de confiance', href: '/verification' },
   { icon: 'settings-outline', title: 'Préférences', sub: 'Notifications, devise, sécurité, aide', href: '/settings' },
 ];
+
+/** Juste sous « Préférences » : l'assistance Dee Care, ou le courriel si elle n'est pas configurée. */
+function supportItem(): MenuItem {
+  return isDeeCareConfigured()
+    ? { icon: 'headset-outline', title: 'Contacter le support', sub: 'Appeler, écrire, suivre vos réclamations', onPress: supportNav.openHome }
+    : { icon: 'mail-outline', title: 'Contacter le support', sub: SUPPORT_EMAIL, onPress: () => Linking.openURL(`mailto:${SUPPORT_EMAIL}`) };
+}
 
 export default function Profile() {
   const insets = useSafeAreaInsets();
@@ -129,16 +141,18 @@ export default function Profile() {
 
         {/* Menu */}
         <View style={{ gap: 10 }}>
-          {(isAdmin
-            ? [{ icon: 'speedometer-outline' as IconName, title: 'Administration', sub: 'Utilisateurs, annonces, transactions', href: '/admin' as Href }, ...menu]
-            : menu
-          ).map((m) => (
+          {[
+            ...(isAdmin ? [{ icon: 'speedometer-outline', title: 'Administration', sub: 'Utilisateurs, annonces, transactions', href: '/admin' } as MenuItem] : []),
+            ...menu,
+            supportItem(),
+          ].map((m) => (
             <Card
               key={m.title}
               style={styles.menuItem}
               onPress={() => {
                 tap();
-                if (m.href) router.push(m.href);
+                if (m.onPress) m.onPress();
+                else if (m.href) router.push(m.href);
               }}>
               <LinearGradient colors={['#7A6443', '#4A3D2C']} style={styles.menuIcon}>
                 <Ionicons name={m.icon} size={24} color={colors.goldBright} />
